@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { InfoCard, InfoHero, InfoShell } from "@/components/InfoPage";
+import { TIKTOK_PIXEL_ID } from "@/lib/tiktok";
 
 export const metadata: Metadata = { title: "Privacy policy — Caio Pizza" };
 
@@ -50,7 +51,16 @@ export default function PrivacyPage() {
           branch, your cart, whether you chose delivery or pickup, saved addresses and your recent orders, so
           they&apos;re still there when you come back.
         </p>
-        <p>We don&apos;t use advertising or third-party analytics trackers.</p>
+        {TIKTOK_PIXEL_ID ? (
+          <p>
+            We use the TikTok Pixel to measure our TikTok ads: it records pages you visit, products you view or
+            add to your cart, and completed orders, and may set cookies. If you sign up or order, your email and
+            phone are sent to TikTok only in scrambled (hashed) form, so they can match the visit to a TikTok
+            account. See TikTok&apos;s privacy policy for how they use it.
+          </p>
+        ) : (
+          <p>We don&apos;t use advertising or third-party analytics trackers.</p>
+        )}
       </InfoCard>
 
       <InfoCard title="How we use it">

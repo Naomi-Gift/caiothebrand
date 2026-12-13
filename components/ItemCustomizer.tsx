@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { menuImageSrc } from "@/lib/menuImage";
 import { useRouter } from "next/navigation";
 import type { MenuItem } from "@/lib/types";
 import { formatNaira } from "@/lib/format";
 import { useCart } from "@/context/CartContext";
+import { ttTrack } from "@/lib/tiktok";
 import QuantityStepper from "@/components/QuantityStepper";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import Button from "@/components/Button";
@@ -105,6 +106,15 @@ export default function ItemCustomizer({
   const router = useRouter();
   const { addLine } = useCart();
 
+  // TikTok: someone looked at this product.
+  useEffect(() => {
+    ttTrack("ViewContent", {
+      contents: [{ content_id: item.id, content_name: item.name, content_type: "product", price: item.basePrice }],
+      value: item.basePrice,
+      currency: "NGN",
+    });
+  }, [item.id, item.name, item.basePrice]);
+
   const [sizeId, setSizeId] = useState(item.sizes[0].id);
   const [addOnIds, setAddOnIds] = useState<string[]>([]);
   const [quantity, setQuantity] = useState(1);
@@ -174,6 +184,15 @@ export default function ItemCustomizer({
         unitPrice: b.basePrice,
       });
     }
+
+    ttTrack("AddToCart", {
+      contents: [
+        { content_id: item.id, content_name: item.name, content_type: "product", quantity, price: unitPrice },
+        ...bundledItems.map((b) => ({ content_id: b.id, content_name: b.name, content_type: "product" as const, quantity: 1, price: b.basePrice })),
+      ],
+      value: totalWithBundle,
+      currency: "NGN",
+    });
 
     setAdded(true);
   };

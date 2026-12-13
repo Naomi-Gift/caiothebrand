@@ -12,6 +12,7 @@ import { OrderMethodProvider } from "@/context/OrderMethodContext";
 import AccountCartBridge from "@/components/AccountCartBridge";
 import HideOnAdmin from "@/components/HideOnAdmin";
 import FeedbackWidget from "@/components/feedback/FeedbackWidget";
+import TikTokPixel from "@/components/TikTokPixel";
 
 // Fonts are bundled in app/fonts (variable WOFF2, latin) instead of fetched
 // from Google at build time — that download kept failing Vercel builds.
@@ -81,6 +82,7 @@ export default async function RootLayout({
     >
       <body className="flex min-h-full flex-col bg-cream text-brown-darkest">
         <SessionProvider>
+          <TikTokPixel />
           <BranchProvider branches={branches}>
             <CartProvider>
               <AccountCartBridge>

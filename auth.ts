@@ -2,7 +2,9 @@ import NextAuth, { type NextAuthConfig } from "next-auth";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { NEW_SIGNUP_COOKIE, TIKTOK_PIXEL_ID } from "@/lib/tiktok";
 
 const config: NextAuthConfig = {
   trustHost: true,
@@ -45,6 +47,7 @@ const config: NextAuthConfig = {
       if (account?.provider === "google" && profile?.email) {
         try {
           const email = profile.email.toLowerCase();
+          const isNew = !(await prisma.user.findUnique({ where: { email }, select: { id: true } }));
           await prisma.user.upsert({
             where: { email },
             update: {},
@@ -55,6 +58,10 @@ const config: NextAuthConfig = {
               emailVerified: new Date(),
             },
           });
+          // Lets the TikTok pixel count this as a sign-up (read once, in the browser).
+          if (isNew && TIKTOK_PIXEL_ID) {
+            (await cookies()).set(NEW_SIGNUP_COOKIE, "1", { maxAge: 600, path: "/", sameSite: "lax" });
+          }
         } catch (err) {
           console.error("[auth] could not save Google user", err);
         }

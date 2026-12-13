@@ -53,7 +53,8 @@ function toMenuItem(raw: ApiMenuItem): MenuItem {
 
 export async function fetchMenuItems(): Promise<MenuItem[]> {
   // Pull price/product changes from ERPNext in the background (throttled).
-  if (erpConfig()) {
+  // Live site only: local and preview copies never write the menu.
+  if (erpConfig() && process.env.VERCEL_ENV === "production") {
     try {
       after(() => autoSyncMenu().catch(() => {}));
     } catch {

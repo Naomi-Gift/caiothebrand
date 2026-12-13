@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
+import { ttIdentify, ttTrack } from "@/lib/tiktok";
 import Button from "@/components/Button";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 
@@ -71,6 +72,7 @@ function SignupForm() {
       });
       const body = (await res.json()) as { error?: string };
       if (!res.ok) { setError(body.error ?? "Something went wrong. Please try again."); setLoading(false); return; }
+      ttIdentify({ email, phone }).then(() => ttTrack("CompleteRegistration"));
       const result = await signIn("credentials", { email: email.trim().toLowerCase(), password, redirect: false });
       if (!result?.ok || result.error) { router.push(`/login?redirect=${encodeURIComponent(redirectTo)}`); return; }
       // Check role and redirect accordingly

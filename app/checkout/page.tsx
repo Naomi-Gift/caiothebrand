@@ -8,6 +8,7 @@ import { useAccount } from "@/context/AccountContext";
 import { useOrderMethod } from "@/context/OrderMethodContext";
 import { formatNaira } from "@/lib/format";
 import { paystackFee } from "@/lib/paystackFee";
+import { ttIdentify, ttTrack, type TtContent } from "@/lib/tiktok";
 import { saveOrder } from "@/lib/orders";
 import Button from "@/components/Button";
 import type { FulfillmentMode, OrderRecord, SavedAddress } from "@/lib/types";
@@ -19,8 +20,19 @@ export default function CheckoutPage() {
   const { lines, subtotal, discount, total, promoCode, clearCart } = useCart();
   // Paystack's fee is paid by the customer, on top of the food total.
   const fee = paystackFee(total);
+  const ttContents = (): TtContent[] =>
+    lines.map((l) => ({ content_id: l.itemId, content_name: l.name, content_type: "product", quantity: l.quantity, price: l.unitPrice }));
   const { branch, openPrompt } = useBranch();
   const { account, hydrated, addAddress } = useAccount();
+
+  // TikTok: checkout opened (once per visit, only with something in the cart).
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (checkoutTracked.current || !hydrated || lines.length === 0) return;
+    checkoutTracked.current = true;
+    ttTrack("InitiateCheckout", { contents: ttContents(), value: total + fee, currency: "NGN" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, lines.length]);
   const { fulfillment: chosenFulfillment } = useOrderMethod();
 
   useEffect(() => {
@@ -134,6 +146,7 @@ export default function CheckoutPage() {
       /* storage unavailable */
     }
     setPayError(null);
+    ttTrack("AddPaymentInfo", { contents: ttContents(), value: total + fee, currency: "NGN" });
     setPaying(true);
 
     // Save new address to account if requested
@@ -235,6 +248,12 @@ export default function CheckoutPage() {
             return;
           }
           const orderId = saved.id;
+
+          // TikTok: paid order. event_id = order id, so a repeat is counted once.
+          const paidContents = ttContents();
+          ttIdentify({ email: account.email, phone: phone.trim() }).then(() =>
+            ttTrack("CompletePayment", { contents: paidContents, value: total + fee, currency: "NGN" }, orderId)
+          );
 
           // Also keep local record for confirmation page fallback
           const order: OrderRecord = {
